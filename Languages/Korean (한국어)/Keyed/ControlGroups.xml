@@ -12,4 +12,6 @@
   <CG_GridTip>클릭: 이것만 선택\nShift+클릭: 선택에서 빼기\nCtrl/Cmd+클릭: 같은 종류만 남기기\n드래그: 박스 안만 남기기\nShift 또는 Ctrl/Cmd+드래그: 박스 안 빼기</CG_GridTip>
   <CG_GridMinimize>선택 창 접기</CG_GridMinimize>
   <CG_GridRestore>선택 창 펼치기 ({0}개 선택됨)</CG_GridRestore>
+  <CG_AssignMultiActive>선택 {0}명: 한 명을 바꾸면 전원 적용</CG_AssignMultiActive>
+  <CG_AssignMultiHint>Ctrl/Cmd+클릭: 여러 명 선택 · Shift+클릭: 범위 · 드래그: 범위 선택</CG_AssignMultiHint>
 </LanguageData>

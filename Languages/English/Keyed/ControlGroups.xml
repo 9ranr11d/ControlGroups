@@ -12,4 +12,6 @@
   <CG_GridTip>Click: select only this\nShift+click: remove from selection\nCtrl/Cmd+click: keep only this kind\nDrag: keep only boxed\nShift or Ctrl/Cmd+drag: remove boxed</CG_GridTip>
   <CG_GridMinimize>Minimize selection panel</CG_GridMinimize>
   <CG_GridRestore>Show selection panel ({0} selected)</CG_GridRestore>
+  <CG_AssignMultiActive>Selected {0}: change one and it applies to all</CG_AssignMultiActive>
+  <CG_AssignMultiHint>Ctrl/Cmd+click: multi-select  ·  Shift+click: range  ·  Drag: range select</CG_AssignMultiHint>
 </LanguageData>

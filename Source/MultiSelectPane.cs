@@ -121,7 +121,7 @@ namespace ControlGroups
         }
 
         // 바닐라 PawnColumnWorker_FoodRestriction 은 foodRestriction != null 만 보지만, 정책을 못 바꾸는 대상(Configurable 아님)은 뺀다
-        static bool IsFoodTarget(Pawn p)
+        internal static bool IsFoodTarget(Pawn p)
         {
             return p.foodRestriction != null && p.foodRestriction.Configurable && p.foodRestriction.CurrentFoodPolicy != null;
         }
@@ -201,19 +201,19 @@ namespace ControlGroups
 
         // 바닐라 PawnColumnWorker_Outfit: pawn.outfits != null 이고, 퀘스트 체류자(IsQuestLodger)는 "변경 불가"라 뺀다
         // 복장·약물·독서 트래커는 손님·적 폰에도 있어, 섞어 골랐을 때 남의 정책을 바꾸지 않게 우리 소속만
-        static bool IsOutfitTarget(Pawn p)
+        internal static bool IsOutfitTarget(Pawn p)
         {
             return p.Faction == Faction.OfPlayer && p.outfits != null && p.outfits.CurrentApparelPolicy != null && !p.IsQuestLodger();
         }
 
         // 바닐라 PawnColumnWorker_DrugPolicy: pawn.drugs != null (DoAssignDrugPolicyButtons 는 CurrentPolicy == null, 즉 정책 비활성 변이체도 그리지 않는다)
-        static bool IsDrugTarget(Pawn p)
+        internal static bool IsDrugTarget(Pawn p)
         {
             return p.Faction == Faction.OfPlayer && p.drugs != null && p.drugs.CurrentPolicy != null;
         }
 
         // 바닐라 PawnColumnWorker_Reading: pawn.reading != null (CurrentPolicy null 은 위와 같은 변이체 경우)
-        static bool IsReadingTarget(Pawn p)
+        internal static bool IsReadingTarget(Pawn p)
         {
             return p.Faction == Faction.OfPlayer && p.reading != null && p.reading.CurrentPolicy != null;
         }
