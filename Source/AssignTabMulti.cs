@@ -15,8 +15,8 @@ namespace ControlGroups
         // 마지막으로 Ctrl/Cmd/Shift 클릭한 폰 (범위 선택의 기준)
         static Pawn lastClicked;
 
-        // 폰별 6개 값 스냅숏 (Dictionary<Pawn, int[]>). 값은 정책 id/enum 정수로 비교한다
-        const int Slots = 6; // 0 복장, 1 식량, 2 약물, 3 독서, 4 반격, 5 치료
+        // 폰별 8개 값 스냅숏 (Dictionary<Pawn, int[]>). 값은 정책 id/enum/개수/목록 순번 정수로 비교한다
+        const int Slots = 8; // 0 복장, 1 식량, 2 약물, 3 독서, 4 반격, 5 치료, 6 소지 약 개수, 7 소지 약 종류(그룹 thingDefs 순번)
         const int None = int.MinValue; // 해당 칸이 없는 폰
         static readonly Dictionary<Pawn, int[]> snapshot = new Dictionary<Pawn, int[]>();
         static readonly List<Pawn> selectedPawns = new List<Pawn>();
@@ -180,6 +180,10 @@ namespace ControlGroups
             v[3] = Pane.IsReadingTarget(p) ? p.reading.CurrentPolicy.id : None;
             v[4] = IsHostilityTarget(p) ? (int)p.playerSettings.hostilityResponse : None;
             v[5] = IsMedicalTarget(p) ? (int)p.playerSettings.medCare : None;
+            // 바닐라 Carry(소지) 칸: inventoryStock 이 있으면 그림
+            InventoryStockGroupDef med = InventoryStockGroupDefOf.Medicine;
+            v[6] = p.inventoryStock != null ? p.inventoryStock.GetDesiredCountForGroup(med) : None;
+            v[7] = p.inventoryStock != null ? med.thingDefs.IndexOf(p.inventoryStock.GetDesiredThingForGroup(med)) : None;
         }
 
         // 바닐라 HostilityResponse 칸: Humanlike 이면 그림. 표시 조건과 설정 가능 조건을 함께 본다
@@ -222,6 +226,13 @@ namespace ControlGroups
                     break;
                 case 5:
                     p.playerSettings.medCare = (MedicalCareCategory)value;
+                    break;
+                case 6:
+                    p.inventoryStock.SetCountForGroup(InventoryStockGroupDefOf.Medicine, value);
+                    break;
+                case 7:
+                    List<ThingDef> defs = InventoryStockGroupDefOf.Medicine.thingDefs;
+                    if (value >= 0 && value < defs.Count) p.inventoryStock.SetThingForGroup(InventoryStockGroupDefOf.Medicine, defs[value]);
                     break;
             }
         }
