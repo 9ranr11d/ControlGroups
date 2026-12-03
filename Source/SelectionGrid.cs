@@ -236,8 +236,10 @@ namespace ControlGroups
             if (isBox && e.type == EventType.Repaint)
             {
                 Color prev = GUI.color;
-                Widgets.DrawBoxSolid(box, new Color(BoxColor.r, BoxColor.g, BoxColor.b, 0.12f));
-                GUI.color = BoxColor;
+                // 빼기 키(Shift·Ctrl/Cmd)를 누르고 있으면 지도·정착민 바 드래그처럼 빨갛게 (2026-12-03 사용자: 격자에선 초록으로 떠서 빼는 건지 모름)
+                Color c = (e.shift || DragRemove.Held) ? DraftMark.Border : BoxColor;
+                Widgets.DrawBoxSolid(box, new Color(c.r, c.g, c.b, 0.12f));
+                GUI.color = c;
                 Widgets.DrawBox(box, 1);
                 // 놓으면 고를 칸을 미리 보여 준다
                 for (int i = 0; i < cellRects.Count; i++)
