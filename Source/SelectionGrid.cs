@@ -247,11 +247,13 @@ namespace ControlGroups
                 GUI.color = prev;
             }
 
+            // macOS 는 Ctrl+클릭을 우클릭(button 1)으로 보낸다(1.7 Waylith). 칸 안에선 Ctrl+좌클릭으로 다룬다
+            bool leftClick = e.button == 0 || (e.button == 1 && e.control && !e.command);
             switch (e.type)
             {
                 case EventType.MouseDown:
                     if (!Mouse.IsOver(panel)) break;
-                    if (e.button == 0)
+                    if (leftClick)
                     {
                         dragging = true;
                         dragStart = mouse;
@@ -262,7 +264,7 @@ namespace ControlGroups
                     if (dragging) e.Use();
                     break;
                 case EventType.MouseUp:
-                    if (!dragging || e.button != 0) break;
+                    if (!dragging || !leftClick) break;
                     dragging = false;
                     e.Use();
                     if (!isBox)
@@ -397,8 +399,20 @@ namespace ControlGroups
             {
                 Text.Font = GameFont.Tiny;
                 Text.Anchor = TextAnchor.MiddleCenter;
-                GUI.color = drafted ? DraftMark.Border : new Color(0.85f, 0.85f, 0.85f);
+                GUI.color = new Color(0.85f, 0.85f, 0.85f); // 소집 여부는 빨간 테두리로만. 이름까지 빨가면 부상 막대와 헷갈림(2026-12-04)
                 Rect nameRect = new Rect(cell.x - 1f, icon.yMax + WeaponRow, Cell + 2f, NameHeight);
+                // 정착민 바·지도 이름표처럼 부상(건강 < 100%)이면 이름 뒤에 남은 건강만큼 빨간 막대
+                float health = p.Dead ? 1f : p.health.summaryHealth.SummaryHealthPercent;
+                if (health < 0.999f)
+                {
+                    float hw = Mathf.Min(nameRect.width, Text.CalcSize(p.LabelShort.Truncate(nameRect.width)).x + 4f);
+                    Rect hbg = new Rect(nameRect.center.x - hw / 2f, nameRect.y, hw, nameRect.height);
+                    Color keep = GUI.color;
+                    GUI.color = Color.white;
+                    GUI.DrawTexture(hbg, TexUI.GrayTextBG);
+                    Widgets.FillableBar(hbg.ContractedBy(1f), health, GenMapUI.OverlayHealthTex, BaseContent.ClearTex, false);
+                    GUI.color = keep;
+                }
                 Widgets.Label(nameRect, p.LabelShort.Truncate(nameRect.width));
                 GUI.color = Color.white;
             }
