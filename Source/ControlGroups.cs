@@ -13,7 +13,7 @@ namespace ControlGroups
     {
         static HarmonyInit()
         {
-            new Harmony("9ranr11d.ControlGroups").PatchAll();
+            new Harmony("9ranr11d.ControlGroups").PatchAll(System.Reflection.Assembly.GetExecutingAssembly());
         }
     }
 
