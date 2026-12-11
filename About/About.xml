@@ -33,6 +33,11 @@ Selection grid (when 2 or more things are selected):
 - Drag over cells to keep only the boxed ones; Shift+drag or Ctrl/Cmd+drag removes them
 - The "-" button collapses the grid to a small tab
 
+Colonist list tabs (Work, Schedule, Assign, Animals, Mechs...):
+- Drag over names to select a range; Ctrl/Cmd+click toggles one, Shift+click selects a range
+- In the Assign tab, changing a policy for one selected pawn applies it to all of them
+- Clicking an area button for one selected pawn sets that allowed area for all selected pawns
+
 Drag selection:
 - Ctrl/Cmd+drag on the map or over the colonist bar portraits removes the boxed things from the selection (the box turns red)
 - Shift+drag adds to the selection as usual</description>

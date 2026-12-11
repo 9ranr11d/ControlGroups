@@ -14,4 +14,6 @@
   <CG_GridRestore>Show selection panel ({0} selected)</CG_GridRestore>
   <CG_AssignMultiActive>Selected {0}: change one and it applies to all</CG_AssignMultiActive>
   <CG_AssignMultiHint>Ctrl/Cmd+click: multi-select  ·  Shift+click: range  ·  Drag: range select</CG_AssignMultiHint>
+  <CG_TableMultiActive>Selected {0}</CG_TableMultiActive>
+  <CG_SplitRemaining>Split {0}/{1} · Alt+click: all on one</CG_SplitRemaining>
 </LanguageData>

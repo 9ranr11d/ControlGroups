@@ -14,4 +14,6 @@
   <CG_GridRestore>선택 창 펼치기 ({0}개 선택됨)</CG_GridRestore>
   <CG_AssignMultiActive>선택 {0}명: 한 명을 바꾸면 전원 적용</CG_AssignMultiActive>
   <CG_AssignMultiHint>Ctrl/Cmd+클릭: 여러 명 선택 · Shift+클릭: 범위 · 드래그: 범위 선택</CG_AssignMultiHint>
+  <CG_TableMultiActive>선택 {0}명</CG_TableMultiActive>
+  <CG_SplitRemaining>나눠 찍기 {0}/{1} · Alt+클릭: 전부 한 곳</CG_SplitRemaining>
 </LanguageData>

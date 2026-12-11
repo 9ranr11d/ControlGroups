@@ -320,10 +320,15 @@ namespace ControlGroups
             snapshotValid = true;
         }
 
-        internal static void DrawHint(Rect rect)
+        // assign 이 아니면(작업·일정·동물 등 다른 정착민 목록 탭) 행 선택만 되므로 "선택 n명"만 보여 준다.
+        // 그 탭들의 구역 버튼은 Area Exclusion 이 선택 전원에 적용한다(둘 다 켜져 있을 때).
+        internal static void DrawHint(Rect rect, MainTabWindow_PawnTable window, bool assign)
         {
-            int n = selectedPawns.Count; // Tick 이 채운 같은 목록
-            string text = n >= 2 ? "CG_AssignMultiActive".Translate(n).ToString() : "CG_AssignMultiHint".Translate().ToString();
+            if (!assign) CollectSelected(window);
+            int n = selectedPawns.Count; // assign 이면 Tick 이 채운 같은 목록
+            string text = n >= 2
+                ? (assign ? "CG_AssignMultiActive" : "CG_TableMultiActive").Translate(n).ToString()
+                : "CG_AssignMultiHint".Translate().ToString();
             GameFont f = Text.Font; TextAnchor a = Text.Anchor;
             Text.Font = GameFont.Tiny;
             Text.Anchor = TextAnchor.MiddleLeft;
@@ -343,13 +348,14 @@ namespace ControlGroups
         }
     }
 
-    // 이름 칸: Ctrl/Cmd+클릭 = 선택 토글, Shift+클릭 = 범위 선택. 바닐라 ButtonInvisible 보다 먼저 이벤트를 소비한다
+    // 이름 칸: Ctrl/Cmd+클릭 = 선택 토글, Shift+클릭 = 범위 선택, 드래그 = 범위 선택. 바닐라 ButtonInvisible 보다 먼저 이벤트를 소비한다.
+    // 정책 탭만이 아니라 모든 정착민 목록 표(작업·일정·동물·메카 등)에서 쓴다 — 선택은 표와 무관한 게임 선택이라 그대로 통한다.
     [HarmonyPatch(typeof(PawnColumnWorker_Label), nameof(PawnColumnWorker_Label.DoCell), new[] { typeof(Rect), typeof(Pawn), typeof(PawnTable) })]
     public static class Patch_Label_DoCell
     {
         public static void Prefix(Rect rect, Pawn pawn, PawnTable table)
         {
-            if (!AssignTabMulti.IsAssignTable(table)) return;
+            if (table == null) return;
             AssignTabMulti.HandleLabelClick(rect, pawn, table);
         }
     }
@@ -360,9 +366,9 @@ namespace ControlGroups
     {
         public static void Prefix(MainTabWindow_PawnTable __instance, Rect rect)
         {
-            if (!(__instance is MainTabWindow_Assign)) return;
-            AssignTabMulti.Tick(__instance);
-            if (Event.current.type == EventType.Repaint) AssignTabMulti.DrawHint(rect);
+            bool assign = __instance is MainTabWindow_Assign;
+            if (assign) AssignTabMulti.Tick(__instance); // 정책 값 일괄 적용은 정책 탭만
+            if (Event.current.type == EventType.Repaint) AssignTabMulti.DrawHint(rect, __instance, assign);
         }
     }
 }
