@@ -159,7 +159,76 @@ namespace ControlGroups
                 Area area = a;
                 opts.Add(new FloatMenuOption(area.Label, () => SetArea(here, area)));
             }
+            AddExclusionOptions(opts, map, here);
             Find.WindowStack.Add(new FloatMenu(opts));
+        }
+
+        // Area Exclusion 이 켜져 있으면 제외 구역도 일괄로 — 각자의 허가 구역·기존 제외는 그대로 두고 이 구역만 더하거나 뺀다.
+        // CG 는 AE 에 의존하지 않으므로 리플렉션으로 부른다(없으면 항목 없음).
+        static bool aeLooked;
+        static System.Func<Pawn, Area, bool> aeIsExcluded;
+        static System.Action<Pawn, Area, bool> aeSetExcluded;
+        static System.Func<Pawn, bool> aeClearAll;
+
+        static bool LookupAE()
+        {
+            if (!aeLooked)
+            {
+                aeLooked = true;
+                System.Type t = AccessTools.TypeByName("AreaExclusion.Exclusions");
+                if (t != null)
+                {
+                    var mi = AccessTools.Method(t, "IsExcluded", new[] { typeof(Pawn), typeof(Area) });
+                    var ms = AccessTools.Method(t, "SetExcluded", new[] { typeof(Pawn), typeof(Area), typeof(bool) });
+                    var mc = AccessTools.Method(t, "ClearAll", new[] { typeof(Pawn) });
+                    if (mi != null && ms != null && mc != null)
+                    {
+                        aeIsExcluded = (System.Func<Pawn, Area, bool>)System.Delegate.CreateDelegate(typeof(System.Func<Pawn, Area, bool>), mi);
+                        aeSetExcluded = (System.Action<Pawn, Area, bool>)System.Delegate.CreateDelegate(typeof(System.Action<Pawn, Area, bool>), ms);
+                        aeClearAll = (System.Func<Pawn, bool>)System.Delegate.CreateDelegate(typeof(System.Func<Pawn, bool>), mc);
+                    }
+                }
+            }
+            return aeSetExcluded != null;
+        }
+
+        static void AddExclusionOptions(List<FloatMenuOption> opts, Map map, List<Pawn> here)
+        {
+            if (!LookupAE()) return;
+            foreach (Area a in map.areaManager.AllAreas)
+            {
+                if (!a.AssignableAsAllowed()) continue;
+                Area area = a;
+                // 이 구역을 허가 구역으로 쓰는 폰은 제외할 수 없다(AE 와 같은 규칙) — 나머지 전원이 이미 제외 중이면 '해제'
+                bool any = false, all = true;
+                foreach (Pawn p in here)
+                {
+                    if (p.playerSettings.AreaRestrictionInPawnCurrentMap == area) continue;
+                    any = true;
+                    if (!aeIsExcluded(p, area)) all = false;
+                }
+                if (!any) continue;
+                bool exclude = !all;
+                string label = (exclude ? "CG_ExcludeArea" : "CG_UnexcludeArea").Translate(area.Label);
+                opts.Add(new FloatMenuOption(label, () =>
+                {
+                    foreach (Pawn p in here)
+                    {
+                        if (p.playerSettings == null || p.MapHeld != area.Map) continue;
+                        if (exclude && p.playerSettings.AreaRestrictionInPawnCurrentMap == area) continue;
+                        aeSetExcluded(p, area, exclude);
+                    }
+                }));
+            }
+            bool anyExcluded = false;
+            foreach (Pawn p in here)
+                foreach (Area a in map.areaManager.AllAreas)
+                    if (a.AssignableAsAllowed() && aeIsExcluded(p, a)) { anyExcluded = true; break; }
+            if (anyExcluded)
+                opts.Add(new FloatMenuOption("CG_ClearExclusions".Translate(), () =>
+                {
+                    foreach (Pawn p in here) if (p.playerSettings != null) aeClearAll(p);
+                }));
         }
 
         static void SetArea(List<Pawn> pawns, Area area)

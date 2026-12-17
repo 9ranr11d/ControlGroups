@@ -37,6 +37,12 @@ Colonist list tabs (Work, Schedule, Assign, Animals, Mechs...):
 - Drag over names to select a range; Ctrl/Cmd+click toggles one, Shift+click selects a range
 - In the Assign tab, changing a policy for one selected pawn applies it to all of them
 - Clicking an area button for one selected pawn sets that allowed area for all selected pawns
+- With Area Exclusion loaded, the Area menu shown for several selected pawns can also add or remove an excluded area for all of them, keeping each pawn's own allowed area and other exclusions
+
+Split targeting:
+- With several manned turrets, one-use or reloadable gear (psychic shock lance, rocket launchers) or abilities selected, each click orders only the nearest one that can use it on that target; keep clicking to spread shots over several targets
+- Alt+click (Option+click) targets with all of them at once, like vanilla
+- Right-click or Esc ends it
 
 Drag selection:
 - Ctrl/Cmd+drag on the map or over the colonist bar portraits removes the boxed things from the selection (the box turns red)

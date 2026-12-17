@@ -16,4 +16,7 @@
   <CG_AssignMultiHint>Ctrl/Cmd+click: multi-select  ·  Shift+click: range  ·  Drag: range select</CG_AssignMultiHint>
   <CG_TableMultiActive>Selected {0}</CG_TableMultiActive>
   <CG_SplitRemaining>Split {0}/{1} · Alt+click: all on one</CG_SplitRemaining>
+  <CG_ExcludeArea>Exclude: {0}</CG_ExcludeArea>
+  <CG_UnexcludeArea>Stop excluding: {0}</CG_UnexcludeArea>
+  <CG_ClearExclusions>Clear all excluded areas</CG_ClearExclusions>
 </LanguageData>
