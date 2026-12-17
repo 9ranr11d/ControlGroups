@@ -130,6 +130,7 @@ namespace ControlGroups
 
         public static void Postfix(IInspectPane pane)
         {
+            HidePane.SyncWindow(pane);
             // 격자가 사라지면(선택이 하나가 됨 등) 끌던 상태도 버린다
             if (!DrawGrid(pane)) dragging = false;
         }
@@ -166,12 +167,16 @@ namespace ControlGroups
                 string label = "▲ " + things.Count;
                 float tabW = Text.CalcSize(label).x + 14f;
                 Rect tab = new Rect(width - tabW, topY - TabHeight, tabW, TabHeight);
+                DrawCountTab(pane, topY - TabHeight, width - tabW - 4f);
                 if (Widgets.ButtonText(tab, label)) minimized = false;
                 TooltipHandler.TipRegion(tab, "CG_GridRestore".Translate(things.Count));
                 Text.Font = prevFont;
                 return false;
             }
 
+            // 맨 아래 한 줄 = 정책 칸(MultiSelectPane.cs)
+            int secCount = MultiSelectSection.Prepare();
+            float stripH = secCount > 0 ? MultiSelectSection.StripHeight + Gap : 0f;
             int perRow = Mathf.Max(1, Mathf.FloorToInt((width - Pad * 2f + Gap) / (Cell + Gap)));
             int maxShown = perRow * MaxRows;
             int shown = Mathf.Min(things.Count, maxShown);
@@ -181,10 +186,13 @@ namespace ControlGroups
             int slots = overflow ? maxShown : shown;
             int rows = (slots + perRow - 1) / perRow;
             float rowHeight = Cell + WeaponRow + NameHeight + MarkRowHeight + BarHeight + Gap;
-            float height = Pad * 2f + rows * rowHeight - Gap;
+            float height = Pad * 2f + rows * rowHeight - Gap + stripH;
 
             Rect panel = new Rect(0f, topY - height, width, height);
             Widgets.DrawWindowBackground(panel);
+            if (secCount > 0)
+                MultiSelectSection.DrawStrip(new Rect(panel.x + Pad, panel.yMax - Pad - MultiSelectSection.StripHeight,
+                    panel.width - Pad * 2f, MultiSelectSection.StripHeight), secCount);
 
             // 접기 버튼: 패널 오른쪽 위 바깥(지도 쪽)에 붙여 칸을 가리지 않게
             Rect minBtn = new Rect(panel.xMax - 22f, panel.y - TabHeight, 22f, TabHeight);
@@ -195,6 +203,7 @@ namespace ControlGroups
                 dragging = false;
             }
             TooltipHandler.TipRegion(minBtn, "CG_GridMinimize".Translate());
+            DrawCountTab(pane, minBtn.y, minBtn.x - 4f);
 
             TextAnchor prevAnchor = Text.Anchor;
             Color prevColor = GUI.color;
@@ -221,6 +230,23 @@ namespace ControlGroups
 
             HandleMouse(panel);
             return true;
+        }
+
+        // 검사 창을 숨겼으면(HidePane) 그 제목("인간 x34")을 접기 버튼 줄 왼쪽에 작은 탭으로 대신 보여 준다
+        static void DrawCountTab(IInspectPane pane, float y, float maxWidth)
+        {
+            if (!HidePane.Active(pane)) return;
+            GameFont prev = Text.Font;
+            TextAnchor prevAnchor = Text.Anchor;
+            Text.Font = GameFont.Tiny;
+            string label = InspectPaneUtility.AdjustedLabelFor(Find.Selector.SelectedObjects, new Rect(0f, 0f, maxWidth - 12f, TabHeight));
+            float w = Mathf.Min(maxWidth, Text.CalcSize(label).x + 12f);
+            Rect r = new Rect(0f, y, w, TabHeight);
+            Widgets.DrawWindowBackground(r);
+            Text.Anchor = TextAnchor.MiddleCenter;
+            Widgets.Label(r, label.Truncate(w - 4f));
+            Text.Anchor = prevAnchor;
+            Text.Font = prev;
         }
 
         // 클릭·드래그를 직접 처리한다. 패널 위 MouseDown 은 전부 써서(우클릭 포함) 지도 선택·명령으로 새지 않게 한다.

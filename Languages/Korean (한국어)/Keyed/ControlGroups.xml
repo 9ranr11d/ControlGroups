@@ -16,7 +16,8 @@
   <CG_AssignMultiHint>Ctrl/Cmd+클릭: 여러 명 선택 · Shift+클릭: 범위 · 드래그: 범위 선택</CG_AssignMultiHint>
   <CG_TableMultiActive>선택 {0}명</CG_TableMultiActive>
   <CG_SplitRemaining>나눠 찍기 {0}/{1} · Alt+클릭: 전부 한 곳</CG_SplitRemaining>
-  <CG_ExcludeArea>제외 구역 추가: {0}</CG_ExcludeArea>
-  <CG_UnexcludeArea>제외 구역 해제: {0}</CG_UnexcludeArea>
+  <CG_ExcludedSuffix> (제외)</CG_ExcludedSuffix>
+  <CG_PartlyExcludedSuffix> (일부 제외)</CG_PartlyExcludedSuffix>
+  <CG_ShiftExcludeHint>Shift+클릭: 제외 구역 추가/해제</CG_ShiftExcludeHint>
   <CG_ClearExclusions>제외 구역 모두 해제</CG_ClearExclusions>
 </LanguageData>

@@ -26,7 +26,8 @@
 - Groups are saved with the game and can include pawns on other maps or in caravans
 
 Selection grid (when 2 or more things are selected):
-- A StarCraft-style grid of portraits/icons appears above the inspect pane
+- A StarCraft-style grid of portraits/icons appears at the bottom left; the near-empty vanilla inspect pane ("Human x34") is hidden and its title moves to a small tab above the grid
+- A slim row at the bottom of the grid holds policy buttons (allowed area, food, apparel) that apply to every selected pawn, the same for one pawn or many
 - Each cell shows health, plus hunger (people/animals) or power (mechs), and mood as a background fill that turns red at break risk
 - Drafted pawns are outlined in red
 - Click a cell to select only that one, Shift+click to remove it, Ctrl/Cmd+click to keep only that kind
@@ -37,7 +38,7 @@ Colonist list tabs (Work, Schedule, Assign, Animals, Mechs...):
 - Drag over names to select a range; Ctrl/Cmd+click toggles one, Shift+click selects a range
 - In the Assign tab, changing a policy for one selected pawn applies it to all of them
 - Clicking an area button for one selected pawn sets that allowed area for all selected pawns
-- With Area Exclusion loaded, the Area menu shown for several selected pawns can also add or remove an excluded area for all of them, keeping each pawn's own allowed area and other exclusions
+- With Area Exclusion loaded, Shift+click an area in that menu to add or remove it as an excluded area for all of them, keeping each pawn's own allowed area and other exclusions
 
 Split targeting:
 - With several manned turrets, one-use or reloadable gear (psychic shock lance, rocket launchers) or abilities selected, each click orders only the nearest one that can use it on that target; keep clicking to spread shots over several targets

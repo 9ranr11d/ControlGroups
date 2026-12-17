@@ -338,13 +338,13 @@ namespace ControlGroups
             Text.Anchor = a; Text.Font = f;
         }
 
-        // MultiSelectPane 의 Patch_InspectPaneOnGUI 가 조건 함수를 갖고 있다
+        // MultiSelectPane 의 MultiSelectSection 가 조건 함수를 갖고 있다
         static class Pane
         {
-            public static bool IsOutfitTarget(Pawn p) => Patch_InspectPaneOnGUI.IsOutfitTarget(p);
-            public static bool IsFoodTarget(Pawn p) => Patch_InspectPaneOnGUI.IsFoodTarget(p);
-            public static bool IsDrugTarget(Pawn p) => Patch_InspectPaneOnGUI.IsDrugTarget(p);
-            public static bool IsReadingTarget(Pawn p) => Patch_InspectPaneOnGUI.IsReadingTarget(p);
+            public static bool IsOutfitTarget(Pawn p) => MultiSelectSection.IsOutfitTarget(p);
+            public static bool IsFoodTarget(Pawn p) => MultiSelectSection.IsFoodTarget(p);
+            public static bool IsDrugTarget(Pawn p) => MultiSelectSection.IsDrugTarget(p);
+            public static bool IsReadingTarget(Pawn p) => MultiSelectSection.IsReadingTarget(p);
         }
     }
 

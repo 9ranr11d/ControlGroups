@@ -7,41 +7,32 @@ using Verse;
 
 namespace ControlGroups
 {
-    // 여러 명을 고르면 바닐라 검사 창엔 제목("인간 x9")만 있고 비어 있다. 그 빈 자리에 허가 구역·식량·복장·약물·독서 정책 드롭다운을 그린다.
-    // RimHUD 는 단일 폰 선택일 때만 창을 직접 그리고(prefix false) 크기를 바꾼다. postfix 는 그때도 불리므로 NumSelected > 1 가드가 필수
-    [HarmonyPatch(typeof(InspectPaneUtility), nameof(InspectPaneUtility.InspectPaneOnGUI))]
-    public static class Patch_InspectPaneOnGUI
+    // 선택 격자(SelectionGrid) 패널 맨 아래 한 줄에 허가 구역·식량·복장·약물·독서 정책 칸을 그린다(한 명·여러 명 모두).
+    // 검사 창 안에는 그리지 않는다(2026-12-17). 격자 쪽에서 Prepare() → 레이아웃 → DrawStrip() 순으로 부른다
+    public static class MultiSelectSection
     {
         // OnGUI 는 매 프레임이라 목록을 재사용한다
         static readonly List<Pawn> areaTargets = new List<Pawn>();
         static readonly List<Pawn> foodTargets = new List<Pawn>();
         static readonly List<Pawn> outfitTargets = new List<Pawn>();
-        static readonly List<Pawn> drugTargets = new List<Pawn>();
-        static readonly List<Pawn> readingTargets = new List<Pawn>();
 
-        // 검사 창은 432x165(PaneSizeFor)라 안쪽 높이가 약 145, 제목 아래 36 을 빼면 109 뿐이다.
-        // 줄 5개를 한 열로 쌓으면 5*26+4*2=138 로 넘치므로 두 열(왼쪽 3줄 82, 오른쪽 2줄 54)로 나눈다
-        const float RowHeight = 26f;
-        const float RowGap = 2f;
-        const float ColumnGap = 10f;
-        const float LabelGap = 8f;
-        const float ButtonMaxWidth = 220f;
+        // 격자 패널 맨 아래에 가로 한 줄로 작게(Tiny) 늘어놓는다(한 명·여러 명 같은 모양, 2026-12-17 사용자 "그룹창 밑에 작게 딱 한 줄").
+        // 순서 고정: 허가 구역 → 식량 → 복장 (약물·독서는 2026-12-17 사용자 "필요없을듯"으로 뺌), 대상 없는 칸은 빼고 남은 칸이 폭을 나눠 가짐
+        public const float StripHeight = 20f;
+        const float CellGap = 3f;
 
-        // 다섯 라벨 중 최대 폭 — 한국어도 안 잘리게 실제 폰트로 잰다. 처음 한 번만 (언어를 바꾸면 재시작이 필요한 게 보통)
-        static float labelWidth = -1f;
-        static readonly string[] labelKeys = { "CG_AreaLabel", "CG_FoodLabel", "CG_OutfitLabel", "CG_DrugLabel", "CG_ReadingLabel" };
+        // RimHUD 선택 칸(SelectorWidget)과 같은 모양: 단색 칸 + 흰 글씨 "이름: 값", 마우스 올리면 테두리.
+        // 바탕은 RimHUD 기본 Theme.SelectorBackgroundColor, 허가 구역은 그 구역 색(RimHUD AreaSelector 와 같음)
+        static readonly Color SelectorBack = new Color(0.31f, 0.32f, 0.33f);
 
-        public static void Postfix(Rect inRect, IInspectPane pane)
+        // 선택에서 대상을 모으고 줄 수를 돌려준다(0 이면 열 없음). 격자가 레이아웃 전에 부른다
+        public static int Prepare()
         {
-            if (Current.ProgramState != ProgramState.Playing || WorldRendererUtility.WorldSelected) return;
-            Selector sel = Find.Selector;
-            if (sel == null || sel.NumSelected <= 1) return;
-
             areaTargets.Clear();
             foodTargets.Clear();
             outfitTargets.Clear();
-            drugTargets.Clear();
-            readingTargets.Clear();
+            Selector sel = Find.Selector;
+            if (sel == null || sel.NumSelected < 1) return 0;
             List<object> selected = sel.SelectedObjects;
             for (int i = 0; i < selected.Count; i++)
             {
@@ -49,65 +40,65 @@ namespace ControlGroups
                 if (IsAreaTarget(p)) areaTargets.Add(p);
                 if (IsFoodTarget(p)) foodTargets.Add(p);
                 if (IsOutfitTarget(p)) outfitTargets.Add(p);
-                if (IsDrugTarget(p)) drugTargets.Add(p);
-                if (IsReadingTarget(p)) readingTargets.Add(p);
             }
-            if (areaTargets.Count == 0 && foodTargets.Count == 0 && outfitTargets.Count == 0
-                && drugTargets.Count == 0 && readingTargets.Count == 0) return;
+            return (areaTargets.Count > 0 ? 1 : 0) + (foodTargets.Count > 0 ? 1 : 0) + (outfitTargets.Count > 0 ? 1 : 0);
+        }
 
-            // 바닐라 InspectPaneOnGUI 와 같은 rect(inRect 에서 12 줄이고 위 -4), 제목(Medium)이 그 안 0~약 30 이라 36 아래부터 시작
-            Rect inner = inRect.ContractedBy(12f);
-            inner.yMin -= 4f;
-            float top = inner.y + 36f;
-
+        // Prepare 뒤에 부른다. 칸 버튼이 MouseDown 을 먼저 써서 격자 드래그로 새지 않는다
+        public static void DrawStrip(Rect strip, int count)
+        {
+            if (count <= 0) return;
             GameFont prevFont = Text.Font;
             TextAnchor prevAnchor = Text.Anchor;
-            Text.Font = GameFont.Small;
-
-            if (labelWidth < 0f)
-            {
-                labelWidth = 0f;
-                foreach (string key in labelKeys)
-                    labelWidth = Mathf.Max(labelWidth, Text.CalcSize(key.Translate()).x + 4f);
-            }
-            float colWidth = (inner.width - ColumnGap) / 2f;
-            float buttonWidth = Mathf.Min(ButtonMaxWidth, colWidth - labelWidth - LabelGap);
-
-            // 대상 없는 줄은 빼고 위로 당긴다. 왼쪽 열 = 허가 구역·식량·복장, 오른쪽 열 = 약물·독서
-            float yLeft = top, yRight = top;
-            float xLeft = inner.x, xRight = inner.x + colWidth + ColumnGap;
+            Text.Font = GameFont.Tiny;
+            float w = (strip.width - CellGap * (count - 1)) / count;
+            float x = strip.x;
+            Rect Next() { Rect r = new Rect(x, strip.y, w, strip.height); x += w + CellGap; return r; }
             if (areaTargets.Count > 0)
             {
-                DrawRow(xLeft, yLeft, buttonWidth, "CG_AreaLabel", AreaText(), AreaMenu);
-                yLeft += RowHeight + RowGap;
+                Area common = CommonArea(out bool same);
+                DrawSelector(Next(), "CG_AreaLabel", AreaText(),
+                    same && common != null ? common.Color : SelectorBack, AreaMenu,
+                    () => { if (same && common != null) common.MarkForDraw(); });
             }
-            if (foodTargets.Count > 0)
-            {
-                DrawRow(xLeft, yLeft, buttonWidth, "CG_FoodLabel", FoodText(), FoodMenu);
-                yLeft += RowHeight + RowGap;
-            }
-            if (outfitTargets.Count > 0)
-                DrawRow(xLeft, yLeft, buttonWidth, "CG_OutfitLabel", OutfitText(), OutfitMenu);
-            if (drugTargets.Count > 0)
-            {
-                DrawRow(xRight, yRight, buttonWidth, "CG_DrugLabel", DrugText(), DrugMenu);
-                yRight += RowHeight + RowGap;
-            }
-            if (readingTargets.Count > 0)
-                DrawRow(xRight, yRight, buttonWidth, "CG_ReadingLabel", ReadingText(), ReadingMenu);
-
+            if (foodTargets.Count > 0) DrawSelector(Next(), "CG_FoodLabel", FoodText(), SelectorBack, FoodMenu, null);
+            if (outfitTargets.Count > 0) DrawSelector(Next(), "CG_OutfitLabel", OutfitText(), SelectorBack, OutfitMenu, null);
             Text.Font = prevFont;
             Text.Anchor = prevAnchor;
         }
 
-        static void DrawRow(float x, float y, float buttonWidth, string labelKey, string value, System.Action openMenu)
+        // RimHUD SelectorWidget.Draw 와 같은 순서: 단색 칸 → 안쪽 4 여백에 글씨 → 마우스 올리면 1 바깥 테두리·hover 동작 → 투명 버튼
+        static void DrawSelector(Rect rect, string labelKey, string value, Color back, System.Action onClick, System.Action onHover)
         {
+            Widgets.DrawBoxSolid(rect, back);
+            Rect textRect = rect.ContractedBy(4f, 0f);
             Text.Anchor = TextAnchor.MiddleLeft;
-            Widgets.Label(new Rect(x, y, labelWidth, RowHeight), labelKey.Translate());
+            Color prev = GUI.color;
+            GUI.color = Color.white;
+            Widgets.Label(textRect, (labelKey.Translate() + ": " + value).Truncate(textRect.width));
+            GUI.color = prev;
             Text.Anchor = TextAnchor.UpperLeft;
-            // 열이 좁아 정책 이름이 길면 버튼 밖으로 나가므로 자른다 (▼ 자리 약 20)
-            if (Widgets.ButtonText(new Rect(x + labelWidth + LabelGap, y, buttonWidth, RowHeight), value.Truncate(buttonWidth - 24f) + " ▼"))
-                openMenu();
+            if (Mouse.IsOver(rect))
+            {
+                Widgets.DrawBox(rect.ExpandedBy(1f), 1);
+                onHover?.Invoke();
+            }
+            if (Widgets.ButtonInvisible(rect))
+                onClick();
+        }
+
+        // 첫 폰 맵의 대상들이 모두 같은 허가 구역이면 그 구역(제한 없음이면 null), same=false 면 섞임
+        static Area CommonArea(out bool same)
+        {
+            Map map = areaTargets[0].MapHeld;
+            Area cur = areaTargets[0].playerSettings.AreaRestrictionInPawnCurrentMap;
+            same = true;
+            for (int i = 1; i < areaTargets.Count; i++)
+            {
+                Pawn p = areaTargets[i];
+                if (p.MapHeld == map && p.playerSettings.AreaRestrictionInPawnCurrentMap != cur) { same = false; break; }
+            }
+            return cur;
         }
 
         // 바닐라 배정 탭 열(PawnColumnWorker_AllowedArea)과 같은 조건
@@ -152,19 +143,40 @@ namespace ControlGroups
             {
                 new FloatMenuOption("NoAreaAllowed".Translate(), () => SetArea(here, null))
             };
-            // 바닐라 AreaAllowedGUI.DoAllowedAreaSelectors 와 같은 목록
+            bool ae = LookupAE();
+            // 바닐라 AreaAllowedGUI.DoAllowedAreaSelectors 와 같은 목록.
+            // Area Exclusion 이 켜져 있으면 Shift+클릭 = 그 구역을 제외 구역으로 추가/해제(허가 구역은 그대로). 메뉴 길이는 안내 한 줄만 늘어난다
             foreach (Area a in map.areaManager.AllAreas)
             {
                 if (!a.AssignableAsAllowed()) continue;
                 Area area = a;
-                opts.Add(new FloatMenuOption(area.Label, () => SetArea(here, area)));
+                string label = area.Label;
+                if (ae)
+                {
+                    ExclusionState(here, area, out bool any, out bool all, out bool some);
+                    if (any && all) label += "CG_ExcludedSuffix".Translate();
+                    else if (some) label += "CG_PartlyExcludedSuffix".Translate();
+                }
+                opts.Add(new FloatMenuOption(label, () =>
+                {
+                    if (ae && Event.current != null && Event.current.shift) ToggleExclusion(here, area);
+                    else SetArea(here, area);
+                }));
             }
-            AddExclusionOptions(opts, map, here);
+            if (ae)
+            {
+                if (AnyExcluded(map, here))
+                    opts.Add(new FloatMenuOption("CG_ClearExclusions".Translate(), () =>
+                    {
+                        foreach (Pawn p in here) if (p.playerSettings != null) aeClearAll(p);
+                    }));
+                opts.Add(new FloatMenuOption("CG_ShiftExcludeHint".Translate(), null)); // action null = 회색 안내 줄
+            }
             Find.WindowStack.Add(new FloatMenu(opts));
         }
 
-        // Area Exclusion 이 켜져 있으면 제외 구역도 일괄로 — 각자의 허가 구역·기존 제외는 그대로 두고 이 구역만 더하거나 뺀다.
-        // CG 는 AE 에 의존하지 않으므로 리플렉션으로 부른다(없으면 항목 없음).
+        // Area Exclusion 연동 — 각자의 허가 구역·기존 제외는 그대로 두고 이 구역만 더하거나 뺀다.
+        // CG 는 AE 에 의존하지 않으므로 리플렉션으로 부른다(없으면 Shift 동작·표시 없음).
         static bool aeLooked;
         static System.Func<Pawn, Area, bool> aeIsExcluded;
         static System.Action<Pawn, Area, bool> aeSetExcluded;
@@ -192,43 +204,39 @@ namespace ControlGroups
             return aeSetExcluded != null;
         }
 
-        static void AddExclusionOptions(List<FloatMenuOption> opts, Map map, List<Pawn> here)
+        // 이 구역을 허가 구역으로 쓰는 폰은 제외할 수 없다(AE 와 같은 규칙) → 그 폰은 빼고 본다.
+        // any = 제외 가능한 폰이 있음, all = 그 전원이 이미 제외 중, some = 일부만 제외 중
+        static void ExclusionState(List<Pawn> here, Area area, out bool any, out bool all, out bool some)
         {
-            if (!LookupAE()) return;
-            foreach (Area a in map.areaManager.AllAreas)
+            any = false; all = true; some = false;
+            foreach (Pawn p in here)
             {
-                if (!a.AssignableAsAllowed()) continue;
-                Area area = a;
-                // 이 구역을 허가 구역으로 쓰는 폰은 제외할 수 없다(AE 와 같은 규칙) — 나머지 전원이 이미 제외 중이면 '해제'
-                bool any = false, all = true;
-                foreach (Pawn p in here)
-                {
-                    if (p.playerSettings.AreaRestrictionInPawnCurrentMap == area) continue;
-                    any = true;
-                    if (!aeIsExcluded(p, area)) all = false;
-                }
-                if (!any) continue;
-                bool exclude = !all;
-                string label = (exclude ? "CG_ExcludeArea" : "CG_UnexcludeArea").Translate(area.Label);
-                opts.Add(new FloatMenuOption(label, () =>
-                {
-                    foreach (Pawn p in here)
-                    {
-                        if (p.playerSettings == null || p.MapHeld != area.Map) continue;
-                        if (exclude && p.playerSettings.AreaRestrictionInPawnCurrentMap == area) continue;
-                        aeSetExcluded(p, area, exclude);
-                    }
-                }));
+                if (p.playerSettings == null || p.playerSettings.AreaRestrictionInPawnCurrentMap == area) continue;
+                any = true;
+                if (aeIsExcluded(p, area)) some = true; else all = false;
             }
-            bool anyExcluded = false;
+        }
+
+        // 전원 제외 중이면 해제, 아니면 전원 제외
+        static void ToggleExclusion(List<Pawn> here, Area area)
+        {
+            ExclusionState(here, area, out bool any, out bool all, out _);
+            if (!any) return;
+            bool exclude = !all;
+            foreach (Pawn p in here)
+            {
+                if (p.playerSettings == null || p.MapHeld != area.Map) continue;
+                if (exclude && p.playerSettings.AreaRestrictionInPawnCurrentMap == area) continue;
+                aeSetExcluded(p, area, exclude);
+            }
+        }
+
+        static bool AnyExcluded(Map map, List<Pawn> here)
+        {
             foreach (Pawn p in here)
                 foreach (Area a in map.areaManager.AllAreas)
-                    if (a.AssignableAsAllowed() && aeIsExcluded(p, a)) { anyExcluded = true; break; }
-            if (anyExcluded)
-                opts.Add(new FloatMenuOption("CG_ClearExclusions".Translate(), () =>
-                {
-                    foreach (Pawn p in here) if (p.playerSettings != null) aeClearAll(p);
-                }));
+                    if (a.AssignableAsAllowed() && aeIsExcluded(p, a)) return true;
+            return false;
         }
 
         static void SetArea(List<Pawn> pawns, Area area)
@@ -313,56 +321,5 @@ namespace ControlGroups
             Find.WindowStack.Add(new FloatMenu(opts));
         }
 
-        static string DrugText()
-        {
-            DrugPolicy cur = drugTargets[0].drugs.CurrentPolicy;
-            for (int i = 1; i < drugTargets.Count; i++)
-                if (drugTargets[i].drugs.CurrentPolicy != cur)
-                    return "CG_Multiple".Translate();
-            return cur.label;
-        }
-
-        static void DrugMenu()
-        {
-            List<Pawn> targets = new List<Pawn>(drugTargets);
-            List<FloatMenuOption> opts = new List<FloatMenuOption>();
-            foreach (DrugPolicy policy in Current.Game.drugPolicyDatabase.AllPolicies)
-            {
-                DrugPolicy dp = policy;
-                opts.Add(new FloatMenuOption(dp.label, () =>
-                {
-                    foreach (Pawn p in targets)
-                        if (p.drugs != null)
-                            p.drugs.CurrentPolicy = dp;
-                }));
-            }
-            Find.WindowStack.Add(new FloatMenu(opts));
-        }
-
-        static string ReadingText()
-        {
-            ReadingPolicy cur = readingTargets[0].reading.CurrentPolicy;
-            for (int i = 1; i < readingTargets.Count; i++)
-                if (readingTargets[i].reading.CurrentPolicy != cur)
-                    return "CG_Multiple".Translate();
-            return cur.label;
-        }
-
-        static void ReadingMenu()
-        {
-            List<Pawn> targets = new List<Pawn>(readingTargets);
-            List<FloatMenuOption> opts = new List<FloatMenuOption>();
-            foreach (ReadingPolicy policy in Current.Game.readingPolicyDatabase.AllReadingPolicies)
-            {
-                ReadingPolicy rp = policy;
-                opts.Add(new FloatMenuOption(rp.label, () =>
-                {
-                    foreach (Pawn p in targets)
-                        if (p.reading != null)
-                            p.reading.CurrentPolicy = rp;
-                }));
-            }
-            Find.WindowStack.Add(new FloatMenu(opts));
-        }
     }
 }
