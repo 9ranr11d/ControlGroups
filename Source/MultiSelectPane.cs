@@ -151,17 +151,20 @@ namespace ControlGroups
                 if (!a.AssignableAsAllowed()) continue;
                 Area area = a;
                 string label = area.Label;
+                // 칸 색 표시(2026-12-17): AE 구역 칸과 같은 모양 — 구역 색, 전원 제외면 어둡게+빨간 사선·테두리, 일부 제외면 빨간 테두리
+                int state = 0; // 0 제외 없음, 1 일부, 2 전원
                 if (ae)
                 {
                     ExclusionState(here, area, out bool any, out bool all, out bool some);
-                    if (any && all) label += "CG_ExcludedSuffix".Translate();
-                    else if (some) label += "CG_PartlyExcludedSuffix".Translate();
+                    if (any && all) { label += "CG_ExcludedSuffix".Translate(); state = 2; }
+                    else if (some) { label += "CG_PartlyExcludedSuffix".Translate(); state = 1; }
                 }
+                int st = state;
                 opts.Add(new FloatMenuOption(label, () =>
                 {
                     if (ae && Event.current != null && Event.current.shift) ToggleExclusion(here, area);
                     else SetArea(here, area);
-                }));
+                }, MenuOptionPriority.Default, _ => area.MarkForDraw(), null, ChipWidth, r => { DrawChip(r, area, st); return false; }));
             }
             if (ae)
             {
@@ -173,6 +176,27 @@ namespace ControlGroups
                 opts.Add(new FloatMenuOption("CG_ShiftExcludeHint".Translate(), null)); // action null = 회색 안내 줄
             }
             Find.WindowStack.Add(new FloatMenu(opts));
+        }
+
+        const float ChipWidth = 30f;
+        static readonly Color ExcludedShade = new Color(0f, 0f, 0f, 0.55f);
+        static readonly Color ExcludedLine = new Color(0.95f, 0.25f, 0.2f);
+
+        static void DrawChip(Rect r, Area area, int state)
+        {
+            Rect c = new Rect(r.x + 4f, r.center.y - 9f, ChipWidth - 8f, 18f);
+            GUI.DrawTexture(c, area.ColorTexture);
+            if (state == 2)
+            {
+                Widgets.DrawBoxSolid(c, ExcludedShade);
+                Widgets.DrawLine(new Vector2(c.x, c.yMax), new Vector2(c.xMax, c.y), ExcludedLine, 2f);
+            }
+            if (state > 0)
+            {
+                GUI.color = ExcludedLine;
+                Widgets.DrawBox(c, state == 2 ? 2 : 1);
+                GUI.color = Color.white;
+            }
         }
 
         // Area Exclusion 연동 — 각자의 허가 구역·기존 제외는 그대로 두고 이 구역만 더하거나 뺀다.

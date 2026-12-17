@@ -11,16 +11,20 @@ namespace ControlGroups
     [HarmonyPatch(typeof(AreaAllowedGUI), "DoAreaSelector")]
     public static class Patch_DoAreaSelector_Multi
     {
-        public static void Prefix(Pawn p, out Area __state)
+        // 2026-12-17 버그 수정: Area Exclusion 프리픽스가 false 를 돌려주면 이 프리픽스가 건너뛰어져 __state 가 null 로 남았고,
+        // 포스트픽스가 "제한 없음 → 현재 구역"으로 바뀐 것으로 오인해 선택 전원에 그 폰의 허가 구역을 덮어썼다
+        // (드래그로 여러 명 선택하면 전원이 첫 정착민 구역으로 바뀜). 프리픽스가 실제로 돌았을 때만(배열이 있을 때만) 본다.
+        [HarmonyPriority(Priority.First)]
+        public static void Prefix(Pawn p, out Area[] __state)
         {
-            __state = p?.playerSettings?.AreaRestrictionInPawnCurrentMap;
+            __state = new[] { p?.playerSettings?.AreaRestrictionInPawnCurrentMap };
         }
 
-        public static void Postfix(Pawn p, Area __state)
+        public static void Postfix(Pawn p, Area[] __state)
         {
-            if (p?.playerSettings == null) return;
+            if (__state == null || p?.playerSettings == null) return;
             Area now = p.playerSettings.AreaRestrictionInPawnCurrentMap;
-            if (now == __state) return;
+            if (now == __state[0]) return;
             Selector sel = Find.Selector;
             if (sel == null || sel.NumSelected < 2 || !sel.IsSelected(p)) return;
             foreach (object o in sel.SelectedObjectsListForReading)
