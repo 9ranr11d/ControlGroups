@@ -156,15 +156,17 @@ namespace ControlGroups
                 if (ae)
                 {
                     ExclusionState(here, area, out bool any, out bool all, out bool some);
-                    if (any && all) { label += "CG_ExcludedSuffix".Translate(); state = 2; }
-                    else if (some) { label += "CG_PartlyExcludedSuffix".Translate(); state = 1; }
+                    // 제외 표시(2026-12-17 사용자: 빗금은 비활성과 헷갈림) — 빨간 ✕ 아이콘 + 빨간 글씨. 일부 제외는 주황.
+                    // 회색 글씨는 FloatMenu 의 비활성 항목이라 쓰지 않는다
+                    if (any && all) { label = (label + "CG_ExcludedSuffix".Translate()).Colorize(ExcludedRed); state = 2; }
+                    else if (some) { label = (label + "CG_PartlyExcludedSuffix".Translate()).Colorize(PartlyOrange); state = 1; }
                 }
                 int st = state;
                 opts.Add(new FloatMenuOption(label, () =>
                 {
                     if (ae && Event.current != null && Event.current.shift) ToggleExclusion(here, area);
                     else SetArea(here, area);
-                }, MenuOptionPriority.Default, _ => area.MarkForDraw(), null, ChipWidth, r => { DrawChip(r, area, st); return false; }));
+                }, MenuOptionPriority.Default, _ => area.MarkForDraw(), null, st > 0 ? MarkWidth : 0f, st > 0 ? (r => { DrawMark(r, st); return false; }) : (System.Func<Rect, bool>)null));
             }
             if (ae)
             {
@@ -178,25 +180,17 @@ namespace ControlGroups
             Find.WindowStack.Add(new FloatMenu(opts));
         }
 
-        const float ChipWidth = 30f;
-        static readonly Color ExcludedShade = new Color(0f, 0f, 0f, 0.55f);
-        static readonly Color ExcludedLine = new Color(0.95f, 0.25f, 0.2f);
+        const float MarkWidth = 26f;
+        static readonly Color ExcludedRed = new Color(1f, 0.35f, 0.3f);
+        static readonly Color PartlyOrange = new Color(1f, 0.65f, 0.25f);
 
-        static void DrawChip(Rect r, Area area, int state)
+        // 제외 구역 표시: 바닐라 빨간 ✕(체크박스 끔) 아이콘. 일부 제외면 주황으로
+        static void DrawMark(Rect r, int state)
         {
-            Rect c = new Rect(r.x + 4f, r.center.y - 9f, ChipWidth - 8f, 18f);
-            GUI.DrawTexture(c, area.ColorTexture);
-            if (state == 2)
-            {
-                Widgets.DrawBoxSolid(c, ExcludedShade);
-                Widgets.DrawLine(new Vector2(c.x, c.yMax), new Vector2(c.xMax, c.y), ExcludedLine, 2f);
-            }
-            if (state > 0)
-            {
-                GUI.color = ExcludedLine;
-                Widgets.DrawBox(c, state == 2 ? 2 : 1);
-                GUI.color = Color.white;
-            }
+            Rect c = new Rect(r.x + 4f, r.center.y - 9f, 18f, 18f);
+            GUI.color = state == 2 ? Color.white : PartlyOrange;
+            GUI.DrawTexture(c, Widgets.CheckboxOffTex);
+            GUI.color = Color.white;
         }
 
         // Area Exclusion 연동 — 각자의 허가 구역·기존 제외는 그대로 두고 이 구역만 더하거나 뺀다.
